@@ -1,0 +1,11 @@
+{
+	"jira adapter settings": "jira的适配器设置",
+	"jiraSiteUrl": "Jira Cloud 站点 URL",
+	"accountEmail": "Atlassian 账户电子邮件",
+	"apiToken": "API 令牌",
+	"projectKey": "Jira 项目键",
+	"issueTypeId": "工单类型 ID",
+	"additionalFieldsJson": "其他必填字段（JSON）",
+	"additionalFieldsJson_help": "将 Jira 字段 ID 映射到值的 JSON 对象。值必须是有效的 JSON。",
+	"defaultMaxResults": "默认分页大小"
+}

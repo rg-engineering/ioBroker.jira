@@ -1,0 +1,11 @@
+{
+	"jira adapter settings": "Adapterinstellingen voor jira",
+	"jiraSiteUrl": "Jira Cloud-site-URL",
+	"accountEmail": "E-mailadres van Atlassian-account",
+	"apiToken": "API-token",
+	"projectKey": "Jira-projectsleutel",
+	"issueTypeId": "Issue-type-ID",
+	"additionalFieldsJson": "Aanvullende verplichte velden (JSON)",
+	"additionalFieldsJson_help": "JSON-object dat Jira-veld-ID's aan waarden koppelt. De waarden moeten geldige JSON zijn.",
+	"defaultMaxResults": "Standaard paginagrootte"
+}

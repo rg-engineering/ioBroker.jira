@@ -1,0 +1,52 @@
+/*
+ * Created with @iobroker/create-adapter v3.1.5
+ */
+
+import * as utils from "@iobroker/adapter-core";
+import { getConfigurationErrors } from "./lib/config-validation";
+import { createMessageResponse } from "./lib/message-contract";
+
+class Jira extends utils.Adapter {
+	public constructor(options: Partial<utils.AdapterOptions> = {}) {
+		super({
+			...options,
+			name: "jira",
+		});
+		this.on("ready", this.onReady.bind(this));
+		this.on("message", this.onMessage.bind(this));
+		this.on("unload", this.onUnload.bind(this));
+	}
+
+	/**
+	 * Is called when databases are connected and adapter received configuration.
+	 */
+	private onReady(): void {
+		const errors = getConfigurationErrors(this.config);
+		if (errors.length > 0) {
+			this.log.warn(`Jira configuration needs attention: ${errors.join("; ")}`);
+		}
+
+		this.log.info("Jira API operations are not implemented yet.");
+	}
+
+	private onUnload(callback: () => void): void {
+		callback();
+	}
+
+	private onMessage(obj: ioBroker.Message): void {
+		const response = createMessageResponse(obj.command, obj.message);
+		if (!obj.callback) {
+			this.log.warn(`Cannot return Jira command response for ${obj.command}: no callback was provided.`);
+			return;
+		}
+
+		this.sendTo(obj.from, obj.command, response, obj.callback);
+	}
+}
+if (require.main !== module) {
+	// Export the constructor in compact mode
+	module.exports = (options: Partial<utils.AdapterOptions> | undefined) => new Jira(options);
+} else {
+	// otherwise start the instance directly
+	(() => new Jira())();
+}

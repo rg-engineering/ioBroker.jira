@@ -1,0 +1,104 @@
+{
+	"common": {
+		"name": "jira",
+		"version": "0.0.1",
+		"news": {
+			"0.0.1": {
+				"en": "initial release",
+				"de": "Erstveröffentlichung",
+				"ru": "Начальная версия",
+				"pt": "lançamento inicial",
+				"nl": "Eerste uitgave",
+				"fr": "Première version",
+				"it": "Versione iniziale",
+				"es": "Versión inicial",
+				"pl": "Pierwsze wydanie",
+				"uk": "Початкова версія",
+				"zh-cn": "首次出版"
+			}
+		},
+		"titleLang": {
+			"en": "jira",
+			"de": "jira",
+			"ru": "Джира",
+			"pt": "jira",
+			"nl": "jira",
+			"fr": "jira",
+			"it": "jira",
+			"es": "jira",
+			"pl": "Jira",
+			"uk": "jira",
+			"zh-cn": "吉拉"
+		},
+		"desc": {
+			"en": "interface to Jira Ticketsystem by Atlassian",
+			"de": "Schnittstelle zum Jira Ticketsystem von Atlassian",
+			"ru": "интерфейс к Jira Ticketsystem от Atlassian",
+			"pt": "interface para Jira Ticketsystem da Atlassian",
+			"nl": "interface met Jira Ticketsystem van Atlassian",
+			"fr": "interface avec Jira Ticketsystem par Atlassian",
+			"it": "interfaccia per Jira Ticketsystem di Atlassian",
+			"es": "interfaz con Jira Ticketsystem de Atlassian",
+			"pl": "interfejs do Jira Ticketsystem firmy Atlassian",
+			"uk": "інтерфейс до Jira Ticketsystem від Atlassian",
+			"zh-cn": "Atlassian 的 Jira Ticketsystem 接口"
+		},
+		"authors": [
+			"Rene <info@rg-engineering.eu>"
+		],
+		"keywords": [
+			"jira",
+			"atlassian",
+			"ticket",
+			"issue"
+		],
+		"licenseInformation": {
+			"type": "free",
+			"license": "MIT"
+		},
+		"platform": "Javascript/Node.js",
+		"icon": "jira.png",
+		"enabled": true,
+		"extIcon": "https://raw.githubusercontent.com/rg-engineering/ioBroker.jira/master/admin/jira.png",
+		"readme": "https://github.com/rg-engineering/ioBroker.jira/blob/master/README.md",
+		"loglevel": "info",
+		"tier": 3,
+		"mode": "daemon",
+		"type": "messaging",
+		"messagebox": true,
+		"compact": true,
+		"connectionType": "cloud",
+		"dataSource": "push",
+		"adminUI": {
+			"config": "json",
+			"tab": "materialize"
+		},
+		"dependencies": [
+			{
+				"js-controller": ">=6.0.11"
+			}
+		],
+		"globalDependencies": [
+			{
+				"admin": ">=7.0.23"
+			}
+		]
+	},
+	"native": {
+		"jiraSiteUrl": "",
+		"accountEmail": "",
+		"apiToken": "",
+		"projectKey": "",
+		"issueTypeId": "",
+		"additionalFieldsJson": "{}",
+		"defaultMaxResults": 50
+	},
+	"objects": [],
+	"instanceObjects": [],
+	"protectedNative": [
+		"apiToken"
+	],
+	"encryptedNative": [
+		"apiToken"
+	]
+}

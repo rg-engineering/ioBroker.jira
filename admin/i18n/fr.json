@@ -1,0 +1,11 @@
+{
+	"jira adapter settings": "Paramètres d'adaptateur pour jira",
+	"jiraSiteUrl": "URL du site Jira Cloud",
+	"accountEmail": "E-mail du compte Atlassian",
+	"apiToken": "Jeton API",
+	"projectKey": "Clé du projet Jira",
+	"issueTypeId": "ID du type de ticket",
+	"additionalFieldsJson": "Champs obligatoires supplémentaires (JSON)",
+	"additionalFieldsJson_help": "Objet JSON associant les identifiants des champs Jira à leurs valeurs. Les valeurs doivent être au format JSON valide.",
+	"defaultMaxResults": "Taille de page par défaut"
+}

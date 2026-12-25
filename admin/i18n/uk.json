@@ -1,0 +1,11 @@
+{
+	"jira adapter settings": "Налаштування адаптера для jira",
+	"jiraSiteUrl": "URL сайту Jira Cloud",
+	"accountEmail": "Електронна пошта облікового запису Atlassian",
+	"apiToken": "Токен API",
+	"projectKey": "Ключ проєкту Jira",
+	"issueTypeId": "Ідентифікатор типу завдання",
+	"additionalFieldsJson": "Додаткові обов’язкові поля (JSON)",
+	"additionalFieldsJson_help": "Об’єкт JSON, що зіставляє ідентифікатори полів Jira зі значеннями. Значення мають бути коректним JSON.",
+	"defaultMaxResults": "Типовий розмір сторінки"
+}

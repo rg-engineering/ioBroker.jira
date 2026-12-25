@@ -1,0 +1,11 @@
+{
+	"jira adapter settings": "Adapter settings for jira",
+	"jiraSiteUrl": "Jira Cloud site URL",
+	"accountEmail": "Atlassian account email",
+	"apiToken": "API token",
+	"projectKey": "Jira project key",
+	"issueTypeId": "Issue type ID",
+	"additionalFieldsJson": "Additional required fields (JSON)",
+	"additionalFieldsJson_help": "JSON object mapping Jira field IDs to values. Values must be valid JSON, for example {\"priority\":{\"id\":\"3\"},\"labels\":[\"ioBroker\"]}.",
+	"defaultMaxResults": "Default page size"
+}

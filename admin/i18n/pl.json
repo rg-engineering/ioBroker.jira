@@ -1,0 +1,11 @@
+{
+	"jira adapter settings": "Ustawienia adaptera dla jira",
+	"jiraSiteUrl": "Adres witryny Jira Cloud",
+	"accountEmail": "E-mail konta Atlassian",
+	"apiToken": "Token API",
+	"projectKey": "Klucz projektu Jira",
+	"issueTypeId": "Identyfikator typu zgłoszenia",
+	"additionalFieldsJson": "Dodatkowe wymagane pola (JSON)",
+	"additionalFieldsJson_help": "Obiekt JSON mapujący identyfikatory pól Jira na wartości. Wartości muszą być poprawnym JSON-em.",
+	"defaultMaxResults": "Domyślny rozmiar strony"
+}

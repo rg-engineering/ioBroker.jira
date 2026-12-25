@@ -1,0 +1,46 @@
+{
+	"cli": true,
+	"target": "directory",
+	"adapterName": "jira",
+	"title": "jira",
+	"description": "interface to Jira Ticketsystem by Atlassian",
+	"keywords": [
+		"jira",
+		"atlassian",
+		"ticket",
+		"issue"
+	],
+	"expert": "yes",
+	"features": [
+		"adapter"
+	],
+	"adminFeatures": [
+		"tab"
+	],
+	"type": "messaging",
+	"startMode": "daemon",
+	"connectionType": "cloud",
+	"dataSource": "push",
+	"connectionIndicator": "no",
+	"language": "TypeScript",
+	"nodeVersion": "22",
+	"adminUi": "json",
+	"tabReact": "no",
+	"tools": [
+		"ESLint"
+	],
+	"eslintConfig": "official",
+	"releaseScript": "yes",
+	"devServer": "no",
+	"indentation": "Tab",
+	"quotes": "double",
+	"authorName": "Rene",
+	"authorGithub": "rg-engineering",
+	"authorEmail": "info@rg-engineering.eu",
+	"gitRemoteProtocol": "HTTPS",
+	"gitCommit": "no",
+	"defaultBranch": "master",
+	"license": "MIT License",
+	"dependabot": "yes",
+	"creatorVersion": "3.1.5"
+}

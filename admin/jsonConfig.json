@@ -1,0 +1,88 @@
+{
+	"i18n": true,
+	"type": "panel",
+	"items": {
+		"jiraSiteUrl": {
+			"type": "text",
+			"label": "jiraSiteUrl",
+			"default": "",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"accountEmail": {
+			"type": "text",
+			"label": "accountEmail",
+			"default": "",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"apiToken": {
+			"type": "password",
+			"label": "apiToken",
+			"default": "",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"projectKey": {
+			"type": "text",
+			"label": "projectKey",
+			"default": "",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"issueTypeId": {
+			"type": "text",
+			"label": "issueTypeId",
+			"default": "",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"additionalFieldsJson": {
+			"type": "text",
+			"label": "additionalFieldsJson",
+			"help": "additionalFieldsJson_help",
+			"default": "{}",
+			"minRows": 8,
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 12,
+			"lg": 12,
+			"xl": 12
+		},
+		"defaultMaxResults": {
+			"type": "number",
+			"label": "defaultMaxResults",
+			"default": 50,
+			"min": 1,
+			"max": 100,
+			"step": 1,
+			"newLine": true,
+			"xs": 12,
+			"sm": 6,
+			"md": 4,
+			"lg": 4,
+			"xl": 4
+		}
+	}
+}
