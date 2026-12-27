@@ -16,7 +16,7 @@ Interface to the Jira Cloud ticket system by Atlassian.
 
 ## Current implementation status
 
-Phase 1 provides per-instance Jira Cloud configuration and the JSON message contracts for `createIssue` and `listIssues`. Jira API calls are not implemented yet; valid commands return a structured `NOT_IMPLEMENTED` error. No tickets are created or queried in this phase.
+Phases 1 and 2 provide per-instance Jira Cloud configuration, JSON message contracts, and a generic Jira Cloud HTTP client. The client is not connected to `createIssue` or `listIssues`; valid commands still return a structured `NOT_IMPLEMENTED` error. No tickets are created or queried yet.
 
 Configure the Jira site URL, Atlassian account email, API token, project key, issue type ID, and any additional required fields in the adapter instance. The token is handled as a password and is not logged. Additional required fields are entered as a JSON object.
 

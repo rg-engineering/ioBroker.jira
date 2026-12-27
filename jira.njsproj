@@ -42,6 +42,8 @@
     <Content Include="admin\i18n\ru.json" />
     <Content Include="admin\i18n\uk.json" />
     <Content Include="admin\i18n\zh-cn.json" />
+    <Content Include="docs\bestandsaufnahme-und-vorbereitung.md" />
+    <Content Include="docs\implementierungsplan.md" />
     <Content Include="eslint.config.mjs" />
     <Content Include="io-package.json" />
     <Content Include="LICENSE" />
@@ -62,12 +64,15 @@
     <Folder Include=".github\workflows\" />
     <Folder Include="admin\" />
     <Folder Include="admin\i18n\" />
+    <Folder Include="docs\" />
     <Folder Include="src\" />
     <Folder Include="src\lib\" />
     <Folder Include="test\" />
   </ItemGroup>
   <ItemGroup>
     <TypeScriptCompile Include="src\lib\adapter-config.d.ts" />
+    <TypeScriptCompile Include="src\lib\config-validation.ts" />
+    <TypeScriptCompile Include="src\lib\message-contract.ts" />
     <TypeScriptCompile Include="src\main.test.ts" />
     <TypeScriptCompile Include="src\main.ts" />
   </ItemGroup>

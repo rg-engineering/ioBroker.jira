@@ -65,17 +65,18 @@ Der spätere Erfolg gibt innerhalb von `result` `issues`, `isLast` und - falls J
 
 **Abnahme Phase 1:** Konfiguration und Vertrag sind implementiert; kein Demo-State und keine Beispielzugang-Prüfung beim Start; keine Secrets in Logs. Für jede Message mit Callback gibt es eine konkrete Antwort. Erfolgreiche Jira-Ergebnisse werden erst nach Implementierung und Freigabe der späteren Phasen geliefert. Atlassians Token-Policy-Hinweis bleibt vor öffentlicher Veröffentlichung separat zu prüfen.
 
-**Freigabegrenze:** Phase 2 und spätere Phasen sind nicht freigegeben. Kein Jira-HTTP-Client, keine Authentifizierung, kein ADF-Aufbau, keine Issue-Erstellung und keine Suche in dieser Phase.
+**Freigabegrenze:** Phase 3 und spätere Phasen sind nicht freigegeben. Keine Issue-Erstellung, ADF-Konvertierung oder Suche.
 
-### Phase 2: Jira-Cloud-HTTP-Client
+### Phase 2: Jira-Cloud-HTTP-Client (implementiert)
 
-1. Einen kleinen, typisierten REST-Client getrennt vom ioBroker-Lifecycle implementieren. Mit Node.js >= 22 zunächst globales `fetch` verwenden, keinen neuen HTTP-Stack ohne Bedarf einführen.
-2. Die konfigurierte Jira-Site-URL normalisieren und die Jira Cloud API v3 relativ zu `<site-url>/rest/api/3` aufrufen. Keine OAuth-Cloud-ID, API-Gateway-Basis, Server-Kontextpfade oder REST-v2-Ressourcen verwenden.
-3. Basic-Auth-Header aus Atlassian-Account-E-Mail und Nutzer-API-Token bilden; das Konto-Passwort nie akzeptieren oder verwenden. Geheimnis nicht in Logs, Fehlertexten oder Antworten ausgeben.
-4. JSON-Requests mit korrektem `Content-Type`/`Accept` senden und Antwortstatus sowie JSON-Parsing explizit prüfen. Für Netzwerkzugriffe ein endliches Timeout verwenden.
-5. Cloud-HTTP-Fehler (z. B. ungültige/abgelaufene Authentifizierung, fehlende Projektberechtigung, ungültige Felder, nicht erreichbare Site) in klare Adapterfehler übersetzen. Fehler nicht als leere Ticketliste oder erfolgreichen Fallback zurückgeben.
+1. Der isolierte [`JiraCloudClient`](../src/lib/jira-cloud-client.ts) verwendet das globale Node.js-`fetch`; es ist keine zusätzliche HTTP-Laufzeitabhängigkeit nötig.
+2. Der Client akzeptiert eine HTTPS-Jira-Cloud-Site ohne Kontextpfad und baut die Basis `<site-url>/rest/api/3/`. Nur relative Pfade unter dieser Basis sind zulässig; Redirects werden verweigert.
+3. Basic Auth wird aus der konfigurierten Atlassian-Account-E-Mail und dem Nutzer-API-Token gebildet. Kein Kontopasswort wird verwendet. Credentials und Antwortkörper erscheinen nicht in Fehlertexten oder Logs.
+4. JSON-Anfragen erhalten `Accept: application/json` sowie bei vorhandenem Body `Content-Type: application/json`. Erfolg wird als JSON geparst; HTTP 204 ist ein expliziter No-Content-Fall. Ungültiges oder leeres JSON führt zu `JIRA_INVALID_RESPONSE`.
+5. Der Standard-Timeout beträgt 15 Sekunden. HTTP-Status, Authentifizierungs-/Berechtigungsfehler, Jira-Validierungsfehler, Rate Limits, Serverfehler, Netzwerkfehler und Timeout werden mit konkreten Fehlercodes gemeldet.
+6. Tests verwenden injiziertes `fetch`; es gibt keinen Live-Jira-Smoke-Test und die Messagebox-Befehle verwenden den Client noch nicht.
 
-**Abnahme:** Client ist unabhängig von ioBroker testbar, verwendet die in der Instanzkonfiguration gesetzten E-Mail-/Token-Zugangsdaten, meldet HTTP-/Netzwerk-/JSON-Fehler eindeutig und gibt keine Secrets preis.
+**Abnahme Phase 2:** Der HTTP-Client ist eigenständig testbar und liefert bei Erfolg typisierte JSON-Daten beziehungsweise bei Fehlern eine strukturierte, secret-freie Exception. Er implementiert keine Jira-Fachoperation. `createIssue` und `listIssues` antworten weiterhin mit `NOT_IMPLEMENTED`; weder `POST /rest/api/3/issue` noch eine Suchressource wird aufgerufen.
 
 ### Phase 3: Issue-Erstellung
 
