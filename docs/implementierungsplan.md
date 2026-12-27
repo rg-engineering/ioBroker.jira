@@ -20,7 +20,7 @@ Dieser Plan baut auf [`bestandsaufnahme-und-vorbereitung.md`](bestandsaufnahme-u
 
 ## ioBroker-Schnittstelle
 
-`createIssue` und `listIssues` verwenden die ioBroker-Messagebox mit JSON-Nutzlasten. Die JSON-Form ist erweiterbar. Antworten verwenden den Umschlag `{ "ok": true, "result": ... }` oder `{ "ok": false, "error": { "code": "...", "message": "..." } }`. `common.messagebox` ist aktiviert. Derzeit liefern gültige Befehle `NOT_IMPLEMENTED`, da Jira-HTTP-Aufrufe nicht Teil der freigegebenen Phase 1 sind.
+`createIssue` und `listIssues` verwenden die ioBroker-Messagebox mit JSON-Nutzlasten. Die JSON-Form ist erweiterbar. Antworten verwenden den Umschlag `{ "ok": true, "result": ... }` oder `{ "ok": false, "error": { "code": "...", "message": "..." } }`. `common.messagebox` ist aktiviert. Phase 3 implementiert `createIssue`; gültige `listIssues`-Befehle bleiben bis zur Freigabe von Phase 4 bei `NOT_IMPLEMENTED`.
 
 ### `createIssue`
 
@@ -33,7 +33,7 @@ Request:
 }
 ```
 
-`description` ist für den Aufrufer Klartext; eine spätere freigegebene Phase wandelt ihn für Jira Cloud in ADF um. Projekt, Issue-Typ und zusätzliche Pflichtfelder stammen aus der Adapterkonfiguration. Der spätere Erfolg liefert mindestens `{ "ok": true, "result": { "id": "...", "key": "PROJ-123", "self": "https://..." } }`; Fehler verwenden den oben beschriebenen Umschlag. In Phase 1 wird ein gültiger Request mit `NOT_IMPLEMENTED` abgewiesen. Die JSON-Nutzlast bleibt erweiterbar.
+`description` ist für den Aufrufer Klartext und wird in ADF umgewandelt. Projekt, Issue-Typ und zusätzliche Pflichtfelder stammen aus der Adapterkonfiguration. Der Erfolg liefert `{ "ok": true, "result": { "id": "...", "key": "PROJ-123", "self": "https://..." } }`; Fehler verwenden den oben beschriebenen Umschlag. `createIssue` ist ab Phase 3 implementiert.
 
 ### `listIssues`
 
@@ -46,9 +46,9 @@ Request:
 }
 ```
 
-`maxResults` ist optional und muss, wenn angegeben, eine ganze Zahl von 1 bis 100 sein; ohne Angabe wird später die konfigurierte Standardseitengröße verwendet. Der Token ist beim ersten Aufruf nicht gesetzt und wird bei Folgeseiten unverändert weitergereicht. Die Abfrage wird ausschließlich für das konfigurierte Projekt aufgebaut (sinngemäß `project = <key> ORDER BY created DESC`). JQL und weitere Werte werden mit `URLSearchParams` kodiert. Die spätere Suche ist nicht Teil von Phase 1.
+`maxResults` ist optional und muss, wenn angegeben, eine ganze Zahl von 1 bis 100 sein; ohne Angabe wird später die konfigurierte Standardseitengröße verwendet. Der Token ist beim ersten Aufruf nicht gesetzt und wird bei Folgeseiten unverändert weitergereicht. Die Abfrage wird ausschließlich für das konfigurierte Projekt aufgebaut (sinngemäß `project = <key> ORDER BY created DESC`). JQL und weitere Werte werden mit `URLSearchParams` kodiert. Diese Funktion gehört zu Phase 4 und ist noch nicht freigegeben.
 
-Der spätere Erfolg gibt innerhalb von `result` `issues`, `isLast` und - falls Jira eine weitere Seite meldet - den `nextPageToken` zurück. Die `issues`-Liste enthält mindestens `id`, `key`, `summary`, `issuetype`, `status`, `created` und `updated`. Die Cloud-Suche kann die bisherige Offset-Antwort mit `startAt`/`total` nicht voraussetzen; der Aufrufer verwendet den opaken Token zur nächsten Seite. Unbegrenztes Abrufen sämtlicher Treffer in einer einzelnen Antwort ist nicht vorgesehen. Fehler liefern einen konkreten strukturierten Fehler mit Code und Meldung, niemals eine Erfolgssignatur oder leere Ergebnisliste als Ersatz für einen API-Fehler.
+Nach Freigabe und Implementierung von Phase 4 soll der Erfolg innerhalb von `result` `issues`, `isLast` und - falls Jira eine weitere Seite meldet - den `nextPageToken` zurückgeben. Die `issues`-Liste soll mindestens `id`, `key`, `summary`, `issuetype`, `status`, `created` und `updated` enthalten. Die Cloud-Suche kann die bisherige Offset-Antwort mit `startAt`/`total` nicht voraussetzen; der Aufrufer verwendet den opaken Token zur nächsten Seite. Unbegrenztes Abrufen sämtlicher Treffer in einer einzelnen Antwort ist nicht vorgesehen. Fehler müssen konkrete strukturierte Fehler liefern, niemals Erfolg oder eine leere Liste als Ersatz für einen API-Fehler.
 
 > Die Befehle `createIssue` und `listIssues` sowie JSON als Request-Format sind entschieden. JSON-Request- und Response-Felder sollen kompatibel erweiterbar bleiben.
 
@@ -63,9 +63,9 @@ Der spätere Erfolg gibt innerhalb von `result` `issues`, `isLast` und - falls J
 5. Gültige Requests erhalten `NOT_IMPLEMENTED`. Es werden keine Jira-HTTP-Aufrufe ausgeführt. Die JSON-Nutzlast akzeptiert zusätzliche Eigenschaften, damit der Vertrag später erweitert werden kann.
 6. Die generierte Demo-Logik und der nicht mehr verwendete HTML-Admin-Tab sind entfernt. Tests decken den Phase-1-Vertrag und die Konfigurationsvalidierung ab.
 
-**Abnahme Phase 1:** Konfiguration und Vertrag sind implementiert; kein Demo-State und keine Beispielzugang-Prüfung beim Start; keine Secrets in Logs. Für jede Message mit Callback gibt es eine konkrete Antwort. Erfolgreiche Jira-Ergebnisse werden erst nach Implementierung und Freigabe der späteren Phasen geliefert. Atlassians Token-Policy-Hinweis bleibt vor öffentlicher Veröffentlichung separat zu prüfen.
+**Abnahme Phase 1:** Zum Abschluss dieser Phase waren Konfiguration und Vertrag implementiert; es gab keinen Demo-State und keine Beispielzugang-Prüfung beim Start. Für jede Message mit Callback gab es eine konkrete Antwort; Jira-Ergebnisse blieben bis zu einer späteren freigegebenen Implementierungsphase aus. Phase 3 implementiert inzwischen die Issue-Erstellung. Atlassians Token-Policy-Hinweis bleibt vor öffentlicher Veröffentlichung separat zu prüfen.
 
-**Freigabegrenze:** Phase 3 und spätere Phasen sind nicht freigegeben. Keine Issue-Erstellung, ADF-Konvertierung oder Suche.
+**Freigabegrenze:** Phase 4 und spätere Phasen sind nicht freigegeben. Issue-Erstellung ist in Phase 3 umgesetzt; Suche und breitere Release-/Live-Smoke-Tests sind weiterhin gesperrt.
 
 ### Phase 2: Jira-Cloud-HTTP-Client (implementiert)
 
@@ -76,18 +76,18 @@ Der spätere Erfolg gibt innerhalb von `result` `issues`, `isLast` und - falls J
 5. Der Standard-Timeout beträgt 15 Sekunden. HTTP-Status, Authentifizierungs-/Berechtigungsfehler, Jira-Validierungsfehler, Rate Limits, Serverfehler, Netzwerkfehler und Timeout werden mit konkreten Fehlercodes gemeldet.
 6. Tests verwenden injiziertes `fetch`; es gibt keinen Live-Jira-Smoke-Test und die Messagebox-Befehle verwenden den Client noch nicht.
 
-**Abnahme Phase 2:** Der HTTP-Client ist eigenständig testbar und liefert bei Erfolg typisierte JSON-Daten beziehungsweise bei Fehlern eine strukturierte, secret-freie Exception. Er implementiert keine Jira-Fachoperation. `createIssue` und `listIssues` antworten weiterhin mit `NOT_IMPLEMENTED`; weder `POST /rest/api/3/issue` noch eine Suchressource wird aufgerufen.
+**Abnahme Phase 2:** Zum Abschluss dieser Phase war der HTTP-Client eigenständig testbar und lieferte bei Erfolg typisierte JSON-Daten beziehungsweise bei Fehlern eine strukturierte, secret-freie Exception. Er implementierte selbst keine Jira-Fachoperation. Zu diesem Zeitpunkt antworteten `createIssue` und `listIssues` noch mit `NOT_IMPLEMENTED`; Phase 3 hat inzwischen `createIssue` angebunden, während `listIssues` bis zur Freigabe von Phase 4 nicht implementiert ist.
 
-### Phase 3: Issue-Erstellung
+### Phase 3: Issue-Erstellung (implementiert)
 
-1. `createIssue`-Payload validieren: Summary erforderlich und nicht leer; Description gemäß Vertrag prüfen; keine ungeprüften Projekt-/Issue-Typ-Werte aus dem Aufruf akzeptieren.
-2. Für Klartext-Description ein gültiges minimales ADF-Dokument erzeugen (Document → Paragraph → Text). JSON für `POST /rest/api/3/issue` mit `fields.project.key`, `fields.issuetype.id`, `fields.summary` und `fields.description` erzeugen. Projekt- und Typ-spezifische Pflichtfelder vorab über Create-Metadaten prüfen oder verständliche Jira-Validierungsfehler melden.
-3. Erfolgsstatus `201` und Jira-Antwort mit `id`, `key` und `self` validieren, bevor eine positive Antwort an den Aufrufer gesendet wird. Bei Create-Fehlern Jira-Feldfehler verständlich zurückgeben.
-4. Wiederholungen eines POST bei Timeout nicht automatisch ausführen: Jira könnte das Issue bereits angelegt haben, obwohl die Antwort verloren ging.
+1. `createIssue` validiert eine nicht-leere Summary, optionale Textbeschreibung und administrative Pflichtfelder. Projekt und Issue-Typ werden ausschließlich aus der Instanzkonfiguration übernommen; konfigurierte zusätzliche Felder überschreiben gleichnamige optionale Request-Felder.
+2. Nicht-leere Klartextbeschreibung wird absatzweise in ADF konvertiert. Der Request sendet `fields.project.key`, `fields.issuetype.id`, `fields.summary`, optionale ADF-`fields.description` und zusätzliche Jira-Felder per `POST /rest/api/3/issue`.
+3. Nur HTTP `201` mit nicht-leerer `id`, `key` und gültiger HTTPS-`self`-URL auf derselben Site ergibt Erfolg. Jira-HTTP-Fehler und ungültige Antwortdaten werden als konkrete Fehler zurückgegeben.
+4. Es gibt keine automatischen Wiederholungen bei Timeout, weil Jira das Issue bereits angelegt haben könnte.
 
-**Abnahme:** Gültige Requests führen zu genau einem API-Aufruf und liefern den Jira-Issue-Key; Klartextbeschreibung wird in gültiges ADF umgewandelt; ungültige Eingaben und Jira-Validierungsfehler werden explizit beantwortet.
+**Abnahme Phase 3:** Gültige Requests führen zu genau einem POST und liefern den validierten Jira-Issue-Key; ungültige Requests, API-Fehler und fehlerhafte Erfolgskörper erhalten strukturierte Fehler. Tests verwenden gemocktes `fetch`; kein Live-Smoke-Test wurde ausgeführt.
 
-### Phase 4: Projektliste
+### Phase 4: Projektliste (nicht freigegeben)
 
 1. `listIssues` auf den erweiterten `GET /rest/api/3/search/jql`-Endpunkt abbilden, mit fest auf das konfigurierte Projekt eingeschränktem JQL und Sortierung nach Erstellungsdatum absteigend. Den klassischen `/rest/api/3/search`-Endpunkt nicht verwenden, da Atlassian ihn als in Entfernung markiert.
 2. `maxResults` begrenzen; `nextPageToken` beim Folgeruf als opaken Token weitergeben. Erforderliche Felder explizit anfordern, statt alle Felder oder große Felder wie Kommentare standardmäßig mitzulesen.
@@ -95,7 +95,7 @@ Der spätere Erfolg gibt innerhalb von `result` `issues`, `isLast` und - falls J
 
 **Abnahme:** Projektfilter, Query-Encoding und Token-Paging sind korrekt; Antwort enthält die tatsächlich von Cloud gelieferte Paging-Metadaten; HTTP-/Jira-Fehler werden nicht als leere Ergebnisse verschluckt.
 
-### Phase 5: Tests, Dokumentation und Live-Smoke-Test
+### Phase 5: Abschluss-Tests, Dokumentation und Live-Smoke-Test (nicht freigegeben)
 
 1. Unit-Tests für Eingabevalidierung, Request-Body, URL-/JQL-Kodierung, Paging, Erfolgsmapping und Fehlerantworten ergänzen. HTTP-Aufrufe mocken; keine echten Tokens in Testdaten.
 2. Messagebox-Tests für beide Befehle ergänzen: Antwort bei Erfolg, ungültigen Eingaben, unbekanntem Befehl und API-Fehlern.

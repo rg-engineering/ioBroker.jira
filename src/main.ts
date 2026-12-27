@@ -3,6 +3,7 @@
  */
 
 import * as utils from "@iobroker/adapter-core";
+import { createJiraIssue } from "./lib/issue-creation";
 import { getConfigurationErrors } from "./lib/config-validation";
 import { createMessageResponse } from "./lib/message-contract";
 
@@ -26,20 +27,23 @@ class Jira extends utils.Adapter {
 			this.log.warn(`Jira configuration needs attention: ${errors.join("; ")}`);
 		}
 
-		this.log.info("Jira API operations are not implemented yet.");
+		this.log.info("Jira issue listing is not implemented yet.");
 	}
 
 	private onUnload(callback: () => void): void {
 		callback();
 	}
 
-	private onMessage(obj: ioBroker.Message): void {
-		const response = createMessageResponse(obj.command, obj.message);
+	private async onMessage(obj: ioBroker.Message): Promise<void> {
 		if (!obj.callback) {
 			this.log.warn(`Cannot return Jira command response for ${obj.command}: no callback was provided.`);
 			return;
 		}
 
+		const response =
+			obj.command === "createIssue"
+				? await createJiraIssue(this.config, obj.message)
+				: createMessageResponse(obj.command, obj.message);
 		this.sendTo(obj.from, obj.command, response, obj.callback);
 	}
 }

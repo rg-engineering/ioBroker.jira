@@ -22,6 +22,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
+var import_issue_creation = require("./lib/issue-creation");
 var import_config_validation = require("./lib/config-validation");
 var import_message_contract = require("./lib/message-contract");
 class Jira extends utils.Adapter {
@@ -42,17 +43,17 @@ class Jira extends utils.Adapter {
     if (errors.length > 0) {
       this.log.warn(`Jira configuration needs attention: ${errors.join("; ")}`);
     }
-    this.log.info("Jira API operations are not implemented yet.");
+    this.log.info("Jira issue listing is not implemented yet.");
   }
   onUnload(callback) {
     callback();
   }
-  onMessage(obj) {
-    const response = (0, import_message_contract.createMessageResponse)(obj.command, obj.message);
+  async onMessage(obj) {
     if (!obj.callback) {
       this.log.warn(`Cannot return Jira command response for ${obj.command}: no callback was provided.`);
       return;
     }
+    const response = obj.command === "createIssue" ? await (0, import_issue_creation.createJiraIssue)(this.config, obj.message) : (0, import_message_contract.createMessageResponse)(obj.command, obj.message);
     this.sendTo(obj.from, obj.command, response, obj.callback);
   }
 }

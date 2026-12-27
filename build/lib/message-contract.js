@@ -19,6 +19,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var message_contract_exports = {};
 __export(message_contract_exports, {
   createMessageResponse: () => createMessageResponse,
+  parseCreateIssueRequest: () => parseCreateIssueRequest,
   validateCommandRequest: () => validateCommandRequest
 });
 module.exports = __toCommonJS(message_contract_exports);
@@ -32,18 +33,29 @@ function createMessageResponse(command, payload) {
   }
   return createErrorResponse("NOT_IMPLEMENTED", "Jira API operations are not implemented yet.");
 }
-function validateCommandRequest(command, payload) {
+function parseCreateIssueRequest(payload) {
   if (!isJsonObject(payload)) {
     return createErrorResponse("INVALID_REQUEST", "The command payload must be a JSON object.");
   }
+  if (typeof payload.summary !== "string" || payload.summary.trim().length === 0) {
+    return createErrorResponse("INVALID_REQUEST", "createIssue requires a non-empty summary.");
+  }
+  if (payload.description !== void 0 && typeof payload.description !== "string") {
+    return createErrorResponse("INVALID_REQUEST", "createIssue description must be a string when provided.");
+  }
+  const request = { ...payload, summary: payload.summary };
+  if (typeof payload.description === "string") {
+    request.description = payload.description;
+  }
+  return { ok: true, request };
+}
+function validateCommandRequest(command, payload) {
   if (command === "createIssue") {
-    if (typeof payload.summary !== "string" || payload.summary.trim().length === 0) {
-      return createErrorResponse("INVALID_REQUEST", "createIssue requires a non-empty summary.");
-    }
-    if (payload.description !== void 0 && typeof payload.description !== "string") {
-      return createErrorResponse("INVALID_REQUEST", "createIssue description must be a string when provided.");
-    }
-    return void 0;
+    const request = parseCreateIssueRequest(payload);
+    return request.ok ? void 0 : request;
+  }
+  if (!isJsonObject(payload)) {
+    return createErrorResponse("INVALID_REQUEST", "The command payload must be a JSON object.");
   }
   if (command === "listIssues") {
     if (payload.maxResults !== void 0 && (typeof payload.maxResults !== "number" || !Number.isInteger(payload.maxResults) || payload.maxResults < 1 || payload.maxResults > 100)) {
@@ -68,6 +80,7 @@ function isJsonObject(value) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   createMessageResponse,
+  parseCreateIssueRequest,
   validateCommandRequest
 });
 //# sourceMappingURL=message-contract.js.map

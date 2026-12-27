@@ -67,9 +67,17 @@ describe("JiraCloudClient", () => {
 		const emptyClient = new JiraCloudClient(testConfig, {
 			fetchImpl: () => Promise.resolve(new Response(null, { status: 204 })),
 		});
+		const unexpectedStatusClient = new JiraCloudClient(testConfig, {
+			fetchImpl: () => Promise.resolve(new Response("{}", { status: 200 })),
+		});
 
 		await expectClientError(invalidClient.request("probe"), "JIRA_INVALID_RESPONSE");
 		expect(await emptyClient.request("probe")).to.equal(undefined);
+		await expectClientError(
+			unexpectedStatusClient.request("probe", { method: "POST", expectedStatus: 201, body: {} }),
+			"JIRA_UNEXPECTED_STATUS",
+			200,
+		);
 	});
 
 	it("rejects paths outside API v3 and non-Cloud site URLs", async () => {

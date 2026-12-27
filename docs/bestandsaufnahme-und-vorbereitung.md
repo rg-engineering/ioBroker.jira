@@ -5,16 +5,16 @@
 
 ## Kurzfazit
 
-Der Adapter enthält Phase 1 (Jira-Cloud-Konfiguration und Messagebox-Verträge) sowie Phase 2 (isolierter Jira-Cloud-HTTP-Client). Der Client ist noch nicht mit `createIssue` oder `listIssues` verbunden: gültige Befehle antworten weiterhin mit `NOT_IMPLEMENTED`, und es werden keine Jira-Ressourcen aufgerufen.
+Der Adapter enthält Phase 1 (Jira-Cloud-Konfiguration und Messagebox-Verträge), Phase 2 (isolierter Jira-Cloud-HTTP-Client) und Phase 3 (Issue-Erstellung im konfigurierten Jira-Cloud-Projekt). `listIssues` bleibt `NOT_IMPLEMENTED`; die Suchfunktion aus Phase 4 ist nicht freigegeben.
 
 ## Bestand im Adapter
 
 - [`src/main.ts`](../src/main.ts) validiert die Adapterkonfiguration und verarbeitet Messagebox-Befehle; der generierte Demo-State, Beispielwerte und Beispiel-User-/Passwortprüfungen sind entfernt.
 - [`admin/jsonConfig.json`](../admin/jsonConfig.json), [`io-package.json`](../io-package.json) und [`src/lib/adapter-config.d.ts`](../src/lib/adapter-config.d.ts) enthalten synchron die Jira-Site-URL, Atlassian-E-Mail, API-Token, Projekt, Issue-Typ, zusätzliche Pflichtfelder und Seitengröße.
-- `io-package.json` aktiviert die Messagebox. `createIssue` und `listIssues` prüfen JSON-Nutzlasten; gültige Aufrufe erhalten `NOT_IMPLEMENTED` und rufen keine Jira-Ressource auf.
+- `io-package.json` aktiviert die Messagebox. `createIssue` validiert JSON und legt über den Jira-Cloud-Client ein Issue an; `listIssues` bleibt `NOT_IMPLEMENTED`.
 - Das API-Token ist als Admin-Passwortfeld sowie in `protectedNative` und `encryptedNative` konfiguriert. Die praktische Prüfung der Maskierung und verschlüsselten Speicherung bleibt vor einer Release-Abnahme erforderlich.
-- [`src/lib/jira-cloud-client.ts`](../src/lib/jira-cloud-client.ts) stellt den isolierten Jira-Cloud-HTTP-Client bereit. Er verwendet Node.js `fetch`, Basic Auth pro Adapterinstanz, API-v3-Pfadbegrenzung und ein endliches Timeout. Es gibt noch keine angebundenen Issue-Endpunkte.
-- [`src/main.test.ts`](../src/main.test.ts) und [`src/lib/jira-cloud-client.test.ts`](../src/lib/jira-cloud-client.test.ts) prüfen Befehlsvertrag, Konfiguration und HTTP-Verhalten mit gemocktem Transport.
+- [`src/lib/jira-cloud-client.ts`](../src/lib/jira-cloud-client.ts) stellt den HTTP-Transport mit Basic Auth, API-v3-Pfadbegrenzung und Timeout bereit. [`src/lib/issue-creation.ts`](../src/lib/issue-creation.ts) baut das Create-Payload, wandelt Beschreibungstext in ADF um und validiert die Jira-Antwort.
+- Tests in `src/lib/issue-creation.test.ts`, `src/lib/jira-cloud-client.test.ts` und `src/main.test.ts` prüfen Erstellung und Fehlerverhalten mit gemocktem Transport; es gibt keinen Live-Smoke-Test.
 - [`package.json`](../package.json) setzt Node.js >= 22 voraus. Es ist keine zusätzliche HTTP-Laufzeitabhängigkeit erforderlich.
 - Die JSON-Admin-Konfiguration ist die einzige vorgesehene Konfigurationsoberfläche; der ungenutzte generierte HTML-Demo-Tab wurde entfernt.
 
@@ -22,13 +22,13 @@ Der Adapter enthält Phase 1 (Jira-Cloud-Konfiguration und Messagebox-Verträge)
 
 Der Vergleich konzentriert sich auf die Jira-relevanten Muster in `ioBroker.pvoutputorg` und `ioBroker.web_watch`:
 
-| Thema | Jira Phase-2-Stand | Vergleich / Schlussfolgerung |
+| Thema | Jira Phase-3-Stand | Vergleich / Schlussfolgerung |
 |---|---|---|
-| Externe API | Generischer Jira-Cloud-Client vorhanden, aber nicht mit Issue-Befehlen verbunden | `pvoutputorg/src/lib/pvoutputorg.ts` kapselt API-Aufrufe in einem separaten Modul und nutzt Axios. Jira folgt der Modultrennung und benötigt dank Node.js `fetch` keinen zusätzlichen HTTP-Stack. |
+| Externe API | Jira-Cloud-Client wird für `POST /rest/api/3/issue` verwendet; Suche ist nicht freigegeben | `pvoutputorg/src/lib/pvoutputorg.ts` kapselt API-Aufrufe in einem separaten Modul und nutzt Axios. Jira folgt der Modultrennung und benötigt dank Node.js `fetch` keinen zusätzlichen HTTP-Stack. |
 | API-Konfiguration | Jira-Cloud-Felder typisiert und im Admin konfigurierbar | `pvoutputorg` und `web_watch/src/lib/types.ts` zeigen getrennte Konfigurationstypen. Jira synchronisiert Admin-Formular, `native`-Defaults und `AdapterConfig`. |
-| Zustände / Befehle | Messagebox-Verträge validiert; gültige `createIssue`-/`listIssues`-Requests bleiben `NOT_IMPLEMENTED` | Der generische HTTP-Client ist nicht über externe Befehle erreichbar. Issue-Erstellung und Suche bleiben für spätere Phasen gesperrt. |
-| Fehlerbehandlung | HTTP-Status, Netzwerkfehler, Timeout und ungültige JSON-Antworten werden in strukturierte Client-Fehler übersetzt | Fehlertexte enthalten weder Antwortkörper noch Zugangsdaten. Ungültige Requests werden nicht als Erfolg oder leere Ergebnisliste dargestellt. |
-| Tests | HTTP-Client mit injiziertem/gemocktem `fetch` getestet | Standardtests benötigen kein echtes Jira-System und senden keine Netzwerkaufrufe. |
+| Zustände / Befehle | `createIssue` erstellt neue Issues; `listIssues` bleibt `NOT_IMPLEMENTED` | Die Zielprojekt-/Issue-Typ-Werte stammen aus der Instanzkonfiguration. Suchfunktion und Paging bleiben gesperrt. |
+| Fehlerbehandlung | Request-, Jira-HTTP- und Antwortfehler werden konkret zurückgegeben | Fehlertexte enthalten weder Antwortkörper noch Zugangsdaten. Ungültige Requests werden nicht als Erfolg ausgegeben. |
+| Tests | Create- und HTTP-Verhalten mit injiziertem/gemocktem `fetch` getestet | Standardtests benötigen kein echtes Jira-System und senden keine Netzwerkaufrufe. |
 
 Die vorhandenen REST-Beispiele sind Referenzen für Modultrennung und Config-Typisierung, nicht eine fertige Jira-Client-Abstraktion. `pvoutputorg` bringt Axios mit; der Jira-Adapter verwendet den eingebauten Node.js-`fetch`-Client und benötigt keine zusätzliche HTTP-Laufzeitabhängigkeit.
 
@@ -42,21 +42,26 @@ Die vorhandenen REST-Beispiele sind Referenzen für Modultrennung und Config-Typ
 6. **Aufrufe und Antworten:** `createIssue` und `listIssues` werden über die Messagebox mit JSON-Nutzlast aufgerufen. Das JSON-Format soll spätere additive Erweiterungen ermöglichen. Jeder Aufruf liefert entweder das dokumentierte Erfolgsergebnis oder eine konkrete, strukturierte Fehlermeldung.
 7. **Issue-Liste:** Jira Cloud REST API v3 `/rest/api/3/search/jql` mit `nextPageToken` wird für das seitenweise Abrufen verwendet.
 
-## Ergebnis von Phase 1 und Phase 2
+## Ergebnis von Phase 1 bis Phase 3
 
 ### Phase 1: Konfiguration und Messagebox-Vertrag
 
-- Jira-Cloud-Konfiguration, geschütztes Tokenfeld und Callback-Verträge sind implementiert. Erfolgsantworten sind für spätere Befehlsimplementierungen als `{ "ok": true, "result": ... }` vorgesehen; Fehler haben die Form `{ "ok": false, "error": { "code": "...", "message": "..." } }`.
-- `createIssue` prüft Summary und optionale Beschreibung; `listIssues` prüft das Seitenlimit (1–100) und den opaken Seitentoken. Gültige Befehle bleiben `NOT_IMPLEMENTED`; unbekannte Befehle und ungültige Nutzlasten liefern konkrete Fehler.
-- Weitere Pflichtfelder werden als JSON-Objekt konfiguriert und beim Start geprüft. Das Tokenfeld ist als Passwortfeld sowie in `protectedNative`/`encryptedNative` gekennzeichnet und wird nicht geloggt. Maskierung und verschlüsselte Speicherung müssen vor einer Release-Abnahme praktisch verifiziert werden.
+- Jira-Cloud-Konfiguration, geschütztes Tokenfeld und Callback-Verträge sind implementiert. Erfolgsantworten haben die Form `{ "ok": true, "result": ... }`; Fehler `{ "ok": false, "error": { "code": "...", "message": "..." } }`.
+- `createIssue` validiert Summary und optionale Beschreibung. `listIssues` prüft Seitenlimit und Seitentoken, antwortet aber weiterhin mit `NOT_IMPLEMENTED`.
+- Das Tokenfeld ist als Passwortfeld sowie in `protectedNative`/`encryptedNative` gekennzeichnet und wird nicht geloggt. Maskierung und verschlüsselte Speicherung müssen vor einer Release-Abnahme praktisch verifiziert werden.
 
 ### Phase 2: generischer HTTP-Client (implementiert)
 
 - `JiraCloudClient` nutzt Node.js `fetch`, Basic Auth aus der konfigurierten Atlassian-E-Mail und dem API-Token, JSON-Header und ein standardmäßiges 15-Sekunden-Timeout.
-- Der Client beschränkt Requests auf relative Pfade unter `/rest/api/3/`, verweigert Redirects und liefert konkrete Fehler für Authentifizierung, Berechtigungen, Validierungsfehler, Rate Limits, Serverfehler, Netzwerkfehler, Timeouts und ungültige JSON-Antworten. Antwortkörper werden nicht in Fehlermeldungen übernommen.
-- Der Client ist noch nicht mit `createIssue` oder `listIssues` verbunden. Es wird weder der Create-Issue-Endpunkt noch die Suche aufgerufen; Befehle bleiben `NOT_IMPLEMENTED`. HTTP-Tests verwenden ausschließlich gemocktes `fetch`.
+- Der Client beschränkt Requests auf relative Pfade unter `/rest/api/3/`, verweigert Redirects und übersetzt HTTP-, Authentifizierungs-, Netzwerk-, Timeout- und JSON-Antwortfehler in konkrete, secret-freie Fehler.
 
-**Freigabegrenze:** Phase 3 und alle folgenden Phasen sind nicht freigegeben. Insbesondere gibt es noch keine Issue-Erstellung, ADF-Konvertierung oder Issue-Suche. Atlassians Hinweis zu Apps, die API-Tokens einsammeln, bleibt eine separate Release-Prüfung.
+### Phase 3: Issue-Erstellung (implementiert)
+
+- `createIssue` überträgt Summary und optionale Beschreibung; zusätzlicher Request-Felder werden mit den im Admin konfigurierten Pflichtfeldern zusammengeführt. Konfigurierte Felder haben Vorrang, Projekt und Issue-Typ sind ausschließlich durch die Adapterkonfiguration bestimmt.
+- Beschreibungstext wird in ADF-Paragraphen konvertiert. Nur ein HTTP-201-Ergebnis mit nicht-leerer ID, Key und einer HTTPS-`self`-URL derselben Jira-Site gilt als Erfolg.
+- Fehlende/ungültige Konfiguration, Jira-Validierungsfehler und ungültige Erfolgsantworten werden als strukturierte Fehler zurückgegeben. Tests verwenden gemocktes `fetch`; es gab keinen Live-Jira-Smoke-Test.
+
+**Freigabegrenze:** Phase 4 (Issue-Suche) und Phase 5 (breitere Abschluss-/Live-Smoke-Tests) sind nicht freigegeben. Es werden keine Suchaufrufe ausgeführt. Atlassians Hinweis zu Apps, die API-Tokens einsammeln, bleibt eine separate Release-Prüfung.
 
 ## Externe Referenzen
 

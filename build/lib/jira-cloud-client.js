@@ -75,9 +75,12 @@ class JiraCloudClient {
    * @param options HTTP method and optional JSON request body.
    */
   async request(path, options = {}) {
-    var _a, _b;
+    var _a;
     const url = this.resolveUrl(path);
     const method = (_a = options.method) != null ? _a : "GET";
+    if (options.expectedStatus !== void 0 && (!Number.isInteger(options.expectedStatus) || options.expectedStatus < 200 || options.expectedStatus > 599)) {
+      throw new JiraCloudClientError("INVALID_REQUEST", "Expected HTTP status must be an integer from 200 to 599.");
+    }
     const hasBody = options.body !== void 0;
     if (method === "GET" && hasBody) {
       throw new JiraCloudClientError("INVALID_REQUEST", "GET requests cannot include a JSON body.");
@@ -119,15 +122,16 @@ class JiraCloudClient {
         throw this.networkError();
       }
       if (!response.ok) {
-        try {
-          await ((_b = response.body) == null ? void 0 : _b.cancel());
-        } catch {
-          if (controller.signal.aborted) {
-            throw this.timeoutError();
-          }
-          throw this.networkError();
-        }
+        await this.discardResponseBody(response, controller.signal);
         throw this.httpError(response.status);
+      }
+      if (options.expectedStatus !== void 0 && response.status !== options.expectedStatus) {
+        await this.discardResponseBody(response, controller.signal);
+        throw new JiraCloudClientError(
+          "JIRA_UNEXPECTED_STATUS",
+          `Expected HTTP ${options.expectedStatus} from Jira Cloud but received HTTP ${response.status}.`,
+          response.status
+        );
       }
       if (response.status === 204) {
         return void 0;
@@ -167,6 +171,17 @@ class JiraCloudClient {
       throw new JiraCloudClientError("INVALID_REQUEST", "Jira API path must stay within the API v3 base path.");
     }
     return url;
+  }
+  async discardResponseBody(response, signal) {
+    var _a;
+    try {
+      await ((_a = response.body) == null ? void 0 : _a.cancel());
+    } catch {
+      if (signal.aborted) {
+        throw this.timeoutError();
+      }
+      throw this.networkError();
+    }
   }
   httpError(statusCode) {
     const messages = {

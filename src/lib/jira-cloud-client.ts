@@ -16,6 +16,7 @@ export type JiraCloudClientErrorCode =
 	| "JIRA_TIMEOUT"
 	| "JIRA_NETWORK_ERROR"
 	| "JIRA_INVALID_RESPONSE"
+	| "JIRA_UNEXPECTED_STATUS"
 	| "JIRA_AUTHENTICATION_ERROR"
 	| "JIRA_PERMISSION_ERROR"
 	| "JIRA_NOT_FOUND"
@@ -31,6 +32,7 @@ export interface JiraCloudClientOptions {
 
 export interface JiraCloudRequestOptions {
 	method?: "GET" | "POST";
+	expectedStatus?: number;
 	body?: unknown;
 }
 
@@ -103,6 +105,12 @@ export class JiraCloudClient {
 	public async request<T = unknown>(path: string, options: JiraCloudRequestOptions = {}): Promise<T | undefined> {
 		const url = this.resolveUrl(path);
 		const method = options.method ?? "GET";
+		if (
+			options.expectedStatus !== undefined &&
+			(!Number.isInteger(options.expectedStatus) || options.expectedStatus < 200 || options.expectedStatus > 599)
+		) {
+			throw new JiraCloudClientError("INVALID_REQUEST", "Expected HTTP status must be an integer from 200 to 599.");
+		}
 		const hasBody = options.body !== undefined;
 		if (method === "GET" && hasBody) {
 			throw new JiraCloudClientError("INVALID_REQUEST", "GET requests cannot include a JSON body.");
@@ -148,15 +156,16 @@ export class JiraCloudClient {
 			}
 
 			if (!response.ok) {
-				try {
-					await response.body?.cancel();
-				} catch {
-					if (controller.signal.aborted) {
-						throw this.timeoutError();
-					}
-					throw this.networkError();
-				}
+				await this.discardResponseBody(response, controller.signal);
 				throw this.httpError(response.status);
+			}
+			if (options.expectedStatus !== undefined && response.status !== options.expectedStatus) {
+				await this.discardResponseBody(response, controller.signal);
+				throw new JiraCloudClientError(
+					"JIRA_UNEXPECTED_STATUS",
+					`Expected HTTP ${options.expectedStatus} from Jira Cloud but received HTTP ${response.status}.`,
+					response.status,
+				);
 			}
 			if (response.status === 204) {
 				return undefined;
@@ -207,6 +216,17 @@ export class JiraCloudClient {
 			throw new JiraCloudClientError("INVALID_REQUEST", "Jira API path must stay within the API v3 base path.");
 		}
 		return url;
+	}
+
+	private async discardResponseBody(response: Response, signal: AbortSignal): Promise<void> {
+		try {
+			await response.body?.cancel();
+		} catch {
+			if (signal.aborted) {
+				throw this.timeoutError();
+			}
+			throw this.networkError();
+		}
 	}
 
 	private httpError(statusCode: number): JiraCloudClientError {

@@ -4,29 +4,7 @@ import { getConfigurationErrors } from "./lib/config-validation";
 import { createMessageResponse } from "./lib/message-contract";
 
 describe("Jira message contract", () => {
-	it("accepts extensible createIssue fields but reports that API execution is not implemented", () => {
-		const response = createMessageResponse("createIssue", {
-			summary: "Adapter issue",
-			description: "Details",
-			labels: ["ioBroker"],
-		});
-
-		expect(response).to.deep.equal({
-			ok: false,
-			error: { code: "NOT_IMPLEMENTED", message: "Jira API operations are not implemented yet." },
-		});
-	});
-
-	it("returns a concrete error when createIssue has no non-empty summary", () => {
-		const response = createMessageResponse("createIssue", { summary: "  " });
-
-		expect(response).to.deep.equal({
-			ok: false,
-			error: { code: "INVALID_REQUEST", message: "createIssue requires a non-empty summary." },
-		});
-	});
-
-	it("validates listIssues pagination while accepting additional request fields", () => {
+	it("validates listIssues pagination and keeps listing unimplemented", () => {
 		const validResponse = createMessageResponse("listIssues", {
 			maxResults: 100,
 			nextPageToken: "next-page",
@@ -40,9 +18,9 @@ describe("Jira message contract", () => {
 		expect(invalidStringResponse).to.have.nested.property("error.code", "INVALID_REQUEST");
 	});
 
-	it("returns a concrete error for unknown commands and non-object payloads", () => {
+	it("returns concrete errors for unknown commands and malformed requests", () => {
 		expect(createMessageResponse("deleteIssue", {})).to.have.nested.property("error.code", "UNKNOWN_COMMAND");
-		expect(createMessageResponse("createIssue", null)).to.have.nested.property("error.code", "INVALID_REQUEST");
+		expect(createMessageResponse("listIssues", null)).to.have.nested.property("error.code", "INVALID_REQUEST");
 	});
 });
 

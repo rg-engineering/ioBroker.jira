@@ -13,6 +13,14 @@ export interface JiraMessageSuccess<T> {
 
 export type JiraMessageResponse<T = unknown> = JiraMessageError | JiraMessageSuccess<T>;
 
+export interface JiraCreateIssueRequest {
+	summary: string;
+	description?: string;
+	[field: string]: unknown;
+}
+
+export type JiraCreateIssueRequestResult = { ok: true; request: JiraCreateIssueRequest } | JiraMessageError;
+
 export function createMessageResponse(command: string, payload: unknown): JiraMessageResponse {
 	if (command !== "createIssue" && command !== "listIssues") {
 		return createErrorResponse("UNKNOWN_COMMAND", `Unknown Jira command: ${command}`);
@@ -26,19 +34,31 @@ export function createMessageResponse(command: string, payload: unknown): JiraMe
 	return createErrorResponse("NOT_IMPLEMENTED", "Jira API operations are not implemented yet.");
 }
 
-export function validateCommandRequest(command: string, payload: unknown): JiraMessageError | undefined {
+export function parseCreateIssueRequest(payload: unknown): JiraCreateIssueRequestResult {
 	if (!isJsonObject(payload)) {
 		return createErrorResponse("INVALID_REQUEST", "The command payload must be a JSON object.");
 	}
+	if (typeof payload.summary !== "string" || payload.summary.trim().length === 0) {
+		return createErrorResponse("INVALID_REQUEST", "createIssue requires a non-empty summary.");
+	}
+	if (payload.description !== undefined && typeof payload.description !== "string") {
+		return createErrorResponse("INVALID_REQUEST", "createIssue description must be a string when provided.");
+	}
 
+	const request: JiraCreateIssueRequest = { ...payload, summary: payload.summary };
+	if (typeof payload.description === "string") {
+		request.description = payload.description;
+	}
+	return { ok: true, request };
+}
+
+export function validateCommandRequest(command: string, payload: unknown): JiraMessageError | undefined {
 	if (command === "createIssue") {
-		if (typeof payload.summary !== "string" || payload.summary.trim().length === 0) {
-			return createErrorResponse("INVALID_REQUEST", "createIssue requires a non-empty summary.");
-		}
-		if (payload.description !== undefined && typeof payload.description !== "string") {
-			return createErrorResponse("INVALID_REQUEST", "createIssue description must be a string when provided.");
-		}
-		return undefined;
+		const request = parseCreateIssueRequest(payload);
+		return request.ok ? undefined : request;
+	}
+	if (!isJsonObject(payload)) {
+		return createErrorResponse("INVALID_REQUEST", "The command payload must be a JSON object.");
 	}
 
 	if (command === "listIssues") {
