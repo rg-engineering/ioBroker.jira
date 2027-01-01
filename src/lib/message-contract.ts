@@ -21,18 +21,13 @@ export interface JiraCreateIssueRequest {
 
 export type JiraCreateIssueRequestResult = { ok: true; request: JiraCreateIssueRequest } | JiraMessageError;
 
-export function createMessageResponse(command: string, payload: unknown): JiraMessageResponse {
-	if (command !== "createIssue" && command !== "listIssues") {
-		return createErrorResponse("UNKNOWN_COMMAND", `Unknown Jira command: ${command}`);
-	}
-
-	const validationError = validateCommandRequest(command, payload);
-	if (validationError) {
-		return validationError;
-	}
-
-	return createErrorResponse("NOT_IMPLEMENTED", "Jira API operations are not implemented yet.");
+export interface JiraListIssuesRequest {
+	maxResults?: number;
+	nextPageToken?: string;
+	[field: string]: unknown;
 }
+
+export type JiraListIssuesRequestResult = { ok: true; request: JiraListIssuesRequest } | JiraMessageError;
 
 export function parseCreateIssueRequest(payload: unknown): JiraCreateIssueRequestResult {
 	if (!isJsonObject(payload)) {
@@ -52,35 +47,51 @@ export function parseCreateIssueRequest(payload: unknown): JiraCreateIssueReques
 	return { ok: true, request };
 }
 
+export function parseListIssuesRequest(payload: unknown): JiraListIssuesRequestResult {
+	if (!isJsonObject(payload)) {
+		return createErrorResponse("INVALID_REQUEST", "The command payload must be a JSON object.");
+	}
+	if (
+		payload.maxResults !== undefined &&
+		(typeof payload.maxResults !== "number" ||
+			!Number.isInteger(payload.maxResults) ||
+			payload.maxResults < 1 ||
+			payload.maxResults > 100)
+	) {
+		return createErrorResponse("INVALID_REQUEST", "listIssues maxResults must be an integer from 1 to 100.");
+	}
+	if (
+		payload.nextPageToken !== undefined &&
+		(typeof payload.nextPageToken !== "string" || payload.nextPageToken.length === 0)
+	) {
+		return createErrorResponse(
+			"INVALID_REQUEST",
+			"listIssues nextPageToken must be a non-empty string when provided.",
+		);
+	}
+
+	const request: JiraListIssuesRequest = { ...payload };
+	if (payload.maxResults !== undefined) {
+		request.maxResults = payload.maxResults;
+	}
+	if (payload.nextPageToken !== undefined) {
+		request.nextPageToken = payload.nextPageToken;
+	}
+	return { ok: true, request };
+}
+
 export function validateCommandRequest(command: string, payload: unknown): JiraMessageError | undefined {
 	if (command === "createIssue") {
 		const request = parseCreateIssueRequest(payload);
 		return request.ok ? undefined : request;
 	}
-	if (!isJsonObject(payload)) {
-		return createErrorResponse("INVALID_REQUEST", "The command payload must be a JSON object.");
-	}
 
 	if (command === "listIssues") {
-		if (
-			payload.maxResults !== undefined &&
-			(typeof payload.maxResults !== "number" ||
-				!Number.isInteger(payload.maxResults) ||
-				payload.maxResults < 1 ||
-				payload.maxResults > 100)
-		) {
-			return createErrorResponse("INVALID_REQUEST", "listIssues maxResults must be an integer from 1 to 100.");
+		if (!isJsonObject(payload)) {
+			return createErrorResponse("INVALID_REQUEST", "The command payload must be a JSON object.");
 		}
-		if (
-			payload.nextPageToken !== undefined &&
-			(typeof payload.nextPageToken !== "string" || payload.nextPageToken.length === 0)
-		) {
-			return createErrorResponse(
-				"INVALID_REQUEST",
-				"listIssues nextPageToken must be a non-empty string when provided.",
-			);
-		}
-		return undefined;
+		const request = parseListIssuesRequest(payload);
+		return request.ok ? undefined : request;
 	}
 
 	return createErrorResponse("UNKNOWN_COMMAND", `Unknown Jira command: ${command}`);

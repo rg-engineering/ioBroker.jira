@@ -4,8 +4,9 @@
 
 import * as utils from "@iobroker/adapter-core";
 import { createJiraIssue } from "./lib/issue-creation";
+import { listJiraIssues } from "./lib/issue-listing";
 import { getConfigurationErrors } from "./lib/config-validation";
-import { createMessageResponse } from "./lib/message-contract";
+import { validateCommandRequest, type JiraMessageResponse } from "./lib/message-contract";
 
 class Jira extends utils.Adapter {
 	public constructor(options: Partial<utils.AdapterOptions> = {}) {
@@ -27,7 +28,6 @@ class Jira extends utils.Adapter {
 			this.log.warn(`Jira configuration needs attention: ${errors.join("; ")}`);
 		}
 
-		this.log.info("Jira issue listing is not implemented yet.");
 	}
 
 	private onUnload(callback: () => void): void {
@@ -40,10 +40,16 @@ class Jira extends utils.Adapter {
 			return;
 		}
 
-		const response =
-			obj.command === "createIssue"
-				? await createJiraIssue(this.config, obj.message)
-				: createMessageResponse(obj.command, obj.message);
+		let response: JiraMessageResponse;
+		if (obj.command === "createIssue") {
+			response = await createJiraIssue(this.config, obj.message);
+		} else if (obj.command === "listIssues") {
+			response = await listJiraIssues(this.config, obj.message);
+		} else {
+			response =
+				validateCommandRequest(obj.command, obj.message) ??
+				({ ok: false, error: { code: "UNKNOWN_COMMAND", message: `Unknown Jira command: ${obj.command}` } } as const);
+		}
 		this.sendTo(obj.from, obj.command, response, obj.callback);
 	}
 }

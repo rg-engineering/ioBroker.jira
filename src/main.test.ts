@@ -1,26 +1,27 @@
 import { expect } from "chai";
 import { describe, it } from "mocha";
 import { getConfigurationErrors } from "./lib/config-validation";
-import { createMessageResponse } from "./lib/message-contract";
+import { validateCommandRequest } from "./lib/message-contract";
 
 describe("Jira message contract", () => {
-	it("validates listIssues pagination and keeps listing unimplemented", () => {
-		const validResponse = createMessageResponse("listIssues", {
+	it("validates listIssues pagination", () => {
+		const validResponse = validateCommandRequest("listIssues", {
 			maxResults: 100,
 			nextPageToken: "next-page",
 			requestMetadata: { caller: "ioBroker" },
 		});
-		const invalidResponse = createMessageResponse("listIssues", { maxResults: 101 });
-		const invalidStringResponse = createMessageResponse("listIssues", { maxResults: "10" });
+		const invalidResponse = validateCommandRequest("listIssues", { maxResults: 101 });
+		const invalidStringResponse = validateCommandRequest("listIssues", { maxResults: "10" });
 
-		expect(validResponse).to.have.nested.property("error.code", "NOT_IMPLEMENTED");
+		expect(validResponse).to.equal(undefined);
 		expect(invalidResponse).to.have.nested.property("error.code", "INVALID_REQUEST");
 		expect(invalidStringResponse).to.have.nested.property("error.code", "INVALID_REQUEST");
 	});
 
 	it("returns concrete errors for unknown commands and malformed requests", () => {
-		expect(createMessageResponse("deleteIssue", {})).to.have.nested.property("error.code", "UNKNOWN_COMMAND");
-		expect(createMessageResponse("listIssues", null)).to.have.nested.property("error.code", "INVALID_REQUEST");
+		expect(validateCommandRequest("deleteIssue", {})).to.have.nested.property("error.code", "UNKNOWN_COMMAND");
+		expect(validateCommandRequest("deleteIssue", null)).to.have.nested.property("error.code", "UNKNOWN_COMMAND");
+		expect(validateCommandRequest("listIssues", null)).to.have.nested.property("error.code", "INVALID_REQUEST");
 	});
 });
 
