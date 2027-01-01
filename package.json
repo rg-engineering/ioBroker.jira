@@ -64,7 +64,9 @@
     "check": "tsc --noEmit",
     "lint": "eslint -c eslint.config.mjs .",
     "translate": "translate-adapter",
-    "release": "release-script"
+    "release": "release-script",
+    "npm": "npm i && npm i -f",
+    "test:unit": "mocha test/unit --exit"
   },
   "bugs": {
     "url": "https://github.com/rg-engineering/ioBroker.jira/issues"
