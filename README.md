@@ -5,155 +5,202 @@
 [![Downloads](https://img.shields.io/npm/dm/iobroker.jira.svg)](https://www.npmjs.com/package/iobroker.jira)
 ![Number of Installations](https://iobroker.live/badges/jira-installed.svg)
 ![Current version in stable repository](https://iobroker.live/badges/jira-stable.svg)
-
 [![NPM](https://nodei.co/npm/iobroker.jira.png?downloads=true)](https://nodei.co/npm/iobroker.jira/)
 
 **Tests:** ![Test and Release](https://github.com/rg-engineering/ioBroker.jira/workflows/Test%20and%20Release/badge.svg)
+![GitHub license](https://img.shields.io/github/license/rg-engineering/ioBroker.jira?style=flat-square)
+![GitHub issues](https://img.shields.io/github/issues/rg-engineering/ioBroker.jira?logo=github&style=flat-square)
 
-## jira adapter for ioBroker
+This adapter connects ioBroker to a Jira Cloud site by Atlassian. It uses Jira Cloud REST API v3 and provides message commands to create issues and list issues from one configured project.
 
-Interface to the Jira Cloud ticket system by Atlassian.
+The adapter currently does not create ioBroker states for Jira issues. Commands are sent through the ioBroker message API and return a structured JSON response.
 
-## Current implementation status
+## General functionality
 
-Phases 1–4 provide per-instance Jira Cloud configuration, a generic HTTP client, `createIssue` for the configured Jira project, and paginated `listIssues` for that project. Phase 5 broader completion tests, live smoke testing, and full user documentation are not yet completed.
+The adapter uses one Jira Cloud site, account email, API token, project key, and issue type ID per ioBroker instance.
 
-Configure the Jira site URL, Atlassian account email, API token, project key, issue type ID, and any additional required fields in the adapter instance. The token is handled as a password and is not logged. Additional required fields are entered as a JSON object.
+The supported commands are:
 
-`listIssues` accepts an optional integer `maxResults` from 1 to 100 and an optional opaque `nextPageToken`. The first request omits the token; subsequent requests pass the token returned by the previous page. The result contains `issues`, `isLast`, and, when Jira reports another page, `nextPageToken`.
+* `createIssue`: creates a Jira issue in the configured project with the configured issue type.
+* `listIssues`: lists issues from the configured project, ordered by creation date descending.
+
+Both commands return a response with:
 
 ```json
 {
-  "maxResults": 50,
-  "nextPageToken": "<optional token returned by previous page>"
+  "ok": true,
+  "result": {}
 }
 ```
 
-The search is restricted to the configured project and returns `id`, `key`, `summary`, `issuetype`, `status`, `created`, and `updated` for each issue.
+On an error, the response has this structure:
 
-See [`docs/bestandsaufnahme-und-vorbereitung.md`](docs/bestandsaufnahme-und-vorbereitung.md) for the adapter inventory and decisions, and [`docs/implementierungsplan.md`](docs/implementierungsplan.md) for the API contract and phased plan.
-
-## Developer manual
-
-### DISCLAIMER
-
-Please make sure that you consider copyrights and trademarks when you use names or logos of a company and add a disclaimer to your README.
-You can check other adapters for examples or ask in the developer community. Using a name or logo of a company without permission may cause legal problems for you.
-
-### Getting started
-
-You are almost done, only a few steps left:
-1. Create a new repository on GitHub with the name `ioBroker.jira`
-1. Initialize the current folder as a new git repository:  
-	```bash
-	git init -b master
-	git add .
-	git commit -m "Initial commit"
-	```
-1. Link your local repository with the one on GitHub:  
-	```bash
-	git remote add origin https://github.com/rg-engineering/ioBroker.jira
-	```
-
-1. Push all files to the GitHub repo:  
-	```bash
-	git push origin master
-	```
-1. Add a new secret under https://github.com/rg-engineering/ioBroker.jira/settings/secrets. It must be named `AUTO_MERGE_TOKEN` and contain a personal access token with push access to the repository, e.g. yours. You can create a new token under https://github.com/settings/tokens.
-
-1. Head over to [src/main.ts](src/main.ts) and start programming!
-
-### Best Practices
-We've collected some [best practices](https://github.com/ioBroker/ioBroker.repositories#development-and-coding-best-practices) regarding ioBroker development and coding in general. If you're new to ioBroker or Node.js, you should
-check them out. If you're already experienced, you should also take a look at them - you might learn something new :)
-
-### State Roles
-When creating state objects, it is important to use the correct role for the state. The role defines how the state should be interpreted by visualizations and other adapters. For a list of available roles and their meanings, please refer to the [state roles documentation](https://www.iobroker.net/#en/documentation/dev/stateroles.md).
-
-**Important:** Do not invent your own custom role names. If you need a role that is not part of the official list, please contact the ioBroker developer community for guidance and discussion about adding new roles.
-
-### Scripts in `package.json`
-Several npm scripts are predefined for your convenience. You can run them using `npm run <scriptname>`
-| Script name | Description |
-|-------------|-------------|
-| `build` | Compile the TypeScript sources. |
-| `watch` | Compile the TypeScript sources and watch for changes. |
-| `test:ts` | Executes the tests you defined in `*.test.ts` files. |
-| `test:package` | Ensures your `package.json` and `io-package.json` are valid. |
-| `test:integration` | Tests the adapter startup with an actual instance of ioBroker. |
-| `test` | Performs a minimal test run on package files and your tests. |
-| `check` | Performs a type-check on your code (without compiling anything). |
-| `lint` | Runs `ESLint` to check your code for formatting errors and potential bugs. |
-| `translate` | Translates texts in your adapter to all required languages, see [`@iobroker/adapter-dev`](https://github.com/ioBroker/adapter-dev#manage-translations) for more details. |
-| `release` | Creates a new release, see [`@alcalzone/release-script`](https://github.com/AlCalzone/release-script#usage) for more details. |
-
-### Configuring the compilation
-The adapter template uses [esbuild](https://esbuild.github.io/) to compile TypeScript and/or React code. You can configure many compilation settings 
-either in `tsconfig.json` or by changing options for the build tasks. These options are described in detail in the
-[`@iobroker/adapter-dev` documentation](https://github.com/ioBroker/adapter-dev#compile-adapter-files).
-
-### Writing tests
-When done right, testing code is invaluable, because it gives you the 
-confidence to change your code while knowing exactly if and when 
-something breaks. A good read on the topic of test-driven development 
-is https://hackernoon.com/introduction-to-test-driven-development-tdd-61a13bc92d92. 
-Although writing tests before the code might seem strange at first, but it has very 
-clear upsides.
-
-The template provides you with basic tests for the adapter startup and package files.
-It is recommended that you add your own tests into the mix.
-
-### Publishing the adapter
-Using GitHub Actions, you can enable automatic releases on npm whenever you push a new git tag that matches the form 
-`v<major>.<minor>.<patch>`. We **strongly recommend** that you do. The necessary steps are described in `.github/workflows/test-and-release.yml`.
-
-Since you installed the release script, you can create a new
-release simply by calling:
-```bash
-npm run release
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "Description of the error"
+  }
+}
 ```
-Additional command line options for the release script are explained in the
-[release-script documentation](https://github.com/AlCalzone/release-script#command-line).
 
-To get your adapter released in ioBroker, please refer to the documentation 
-of [ioBroker.repositories](https://github.com/ioBroker/ioBroker.repositories#requirements-for-adapter-to-get-added-to-the-latest-repository).
+## Configuration
 
-### Test the adapter manually on a local ioBroker installation
-In order to install the adapter locally without publishing, the following steps are recommended:
-1. Create a GitHub repository for your adapter if you haven't already
-1. Push your code to the GitHub repository
-1. Use the ioBroker Admin interface or command line to install the adapter from GitHub:
-	* **Via Admin UI**: Go to the "Adapters" tab, click on "Custom Install" (GitHub icon), and enter your repository URL:
-		```
-		https://github.com/rg-engineering/ioBroker.jira
-		```
-		You can also install from a specific branch by adding `#branchname` at the end:
-		```
-		https://github.com/rg-engineering/ioBroker.jira#dev
-		```
-	* **Via Command Line**: Install using the `iob` command:
-		```bash
-		iob url https://github.com/rg-engineering/ioBroker.jira
-		```
-		Or from a specific branch:
-		```bash
-		iob url https://github.com/rg-engineering/ioBroker.jira#dev
-		```
+Create or edit an adapter instance in ioBroker Admin and configure the following values.
 
-For later updates:
-1. Push your changes to GitHub
-1. Repeat the installation steps above (via Admin UI or `iob url` command) to update the adapter
+| Setting | Description |
+| --- | --- |
+| Jira Cloud site URL | The HTTPS URL of your Jira Cloud site, for example `https://example.atlassian.net`. A path, credentials, query, or fragment is not allowed. |
+| Atlassian account email | Email address of the Atlassian account used for API authentication. |
+| API token | Atlassian API token for the account. The token is stored as a protected and encrypted native value. |
+| Jira project key | Project key used by `createIssue` and `listIssues`, for example `DEMO`. |
+| Issue type ID | Numeric Jira issue type ID used for newly created issues, for example `10001`. |
+| Additional required fields (JSON) | JSON object containing additional Jira field IDs and values required by the configured issue type or project. |
+| Default page size | Default number of issues requested by `listIssues` when `maxResults` is omitted. Must be between 1 and 100. |
+
+The Jira site URL must be a valid HTTPS Cloud site URL without a path or credentials. The account email, API token, project key, and issue type ID are required. Additional fields must be a valid JSON object.
+
+Example additional fields:
+
+```json
+{
+  "priority": {
+    "id": "3"
+  },
+  "labels": [
+    "ioBroker"
+  ],
+  "components": [
+    {
+      "id": "10"
+    }
+  ]
+}
+```
+
+Additional fields are merged into the Jira issue fields. They can set fields such as priority, labels, or components. They cannot override `project`, `issuetype`, `summary`, or `description`.
+
+## Usage
+
+The commands are available through the ioBroker message API. The examples use JavaScript and `sendTo`.
+
+### Create an issue
+
+The `createIssue` payload requires a non-empty `summary`. `description` is optional and is converted to Jira Atlassian Document Format (ADF). Any other top-level fields are treated as Jira field IDs and values.
+
+```javascript
+sendTo("jira.0", "createIssue", {
+    summary: "New ioBroker issue",
+    description: "First line\nSecond line",
+    labels: ["ioBroker"],
+    priority: { id: "3" }
+}, result => {
+    if (result.ok) {
+        console.log(result.result);
+    } else {
+        console.error(result.error);
+    }
+});
+```
+
+Successful issue creation returns:
+
+```json
+{
+  "ok": true,
+  "result": {
+    "id": "10001",
+    "key": "DEMO-1",
+    "self": "https://example.atlassian.net/rest/api/3/issue/10001"
+  }
+}
+```
+
+The configured project key and issue type ID are always used. A command payload cannot override `project`, `issuetype`, nested `fields`, or other reserved Jira fields.
+
+### List issues
+
+The `listIssues` payload is optional. `maxResults` can be an integer from 1 to 100. If omitted, the configured default page size is used.
+
+```javascript
+sendTo("jira.0", "listIssues", {
+    maxResults: 50
+}, result => {
+    if (result.ok) {
+        console.log(result.result);
+    } else {
+        console.error(result.error);
+    }
+});
+```
+
+The result contains the issues, `isLast`, and, when another page is available, `nextPageToken`.
+
+```json
+{
+  "ok": true,
+  "result": {
+    "issues": [
+      {
+        "id": "10001",
+        "key": "DEMO-1",
+        "summary": "New ioBroker issue",
+        "issuetype": {
+          "id": "10001",
+          "name": "Bug"
+        },
+        "status": {
+          "id": "3",
+          "name": "In Progress"
+        },
+        "created": "2027-01-01T10:00:00.000+0000",
+        "updated": "2027-01-01T11:00:00.000+0000"
+      }
+    ],
+    "isLast": false,
+    "nextPageToken": "<opaque token returned by Jira>"
+  }
+}
+```
+
+For the next page, pass the opaque `nextPageToken` returned by the previous response:
+
+```javascript
+sendTo("jira.0", "listIssues", {
+    maxResults: 50,
+    nextPageToken: "<opaque token returned by Jira>"
+}, result => {
+    console.log(result);
+});
+```
+
+The search is restricted to the configured project and uses `ORDER BY created DESC`. The returned issue fields are `id`, `key`, `summary`, `issuetype`, `status`, `created`, and `updated`.
+
+## Limits and known issues
+
+* The adapter supports Jira Cloud only. Jira Server or Jira Data Center URLs are not supported.
+* The adapter uses Jira Cloud REST API v3.
+* The adapter currently supports one Jira Cloud site and one project per ioBroker instance.
+* The adapter does not create states for Jira issues.
+* `createIssue` requires the configured project key and issue type ID. Additional fields required by Jira must be supplied in the adapter configuration.
+* `listIssues` uses Jira's opaque pagination token. The token must be passed unchanged to the next request.
+* Jira API authentication, permissions, project configuration, issue type configuration, field IDs, required fields, and Jira Cloud rate limits can cause command errors. Error responses contain an error code and message.
+
+Please report bugs or request features at [GitHub Issues](https://github.com/rg-engineering/ioBroker.jira/issues).
 
 ## Changelog
+
 <!--
-	Placeholder for the next version (at the beginning of the line):
-	### **WORK IN PROGRESS**
+  Placeholder for the next version (at the beginning of the line):
+  ### **WORK IN PROGRESS**
 -->
 
 ### **WORK IN PROGRESS**
 * (Rene) initial release
 
 ## License
+
 MIT License
 
 Copyright (c) 2026 Rene <info@rg-engineering.eu>
