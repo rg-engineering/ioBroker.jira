@@ -16,9 +16,20 @@ Interface to the Jira Cloud ticket system by Atlassian.
 
 ## Current implementation status
 
-Phases 1–3 provide per-instance Jira Cloud configuration, a generic HTTP client, and `createIssue` for the configured Jira project. `listIssues` remains `NOT_IMPLEMENTED`; the Phase 4 search operation and Phase 5 live smoke test are not authorized or implemented.
+Phases 1–4 provide per-instance Jira Cloud configuration, a generic HTTP client, `createIssue` for the configured Jira project, and paginated `listIssues` for that project. Phase 5 broader completion tests, live smoke testing, and full user documentation are not yet completed.
 
 Configure the Jira site URL, Atlassian account email, API token, project key, issue type ID, and any additional required fields in the adapter instance. The token is handled as a password and is not logged. Additional required fields are entered as a JSON object.
+
+`listIssues` accepts an optional integer `maxResults` from 1 to 100 and an optional opaque `nextPageToken`. The first request omits the token; subsequent requests pass the token returned by the previous page. The result contains `issues`, `isLast`, and, when Jira reports another page, `nextPageToken`.
+
+```json
+{
+  "maxResults": 50,
+  "nextPageToken": "<optional token returned by previous page>"
+}
+```
+
+The search is restricted to the configured project and returns `id`, `key`, `summary`, `issuetype`, `status`, `created`, and `updated` for each issue.
 
 See [`docs/bestandsaufnahme-und-vorbereitung.md`](docs/bestandsaufnahme-und-vorbereitung.md) for the adapter inventory and decisions, and [`docs/implementierungsplan.md`](docs/implementierungsplan.md) for the API contract and phased plan.
 

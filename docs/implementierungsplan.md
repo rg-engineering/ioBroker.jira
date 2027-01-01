@@ -20,7 +20,7 @@ Dieser Plan baut auf [`bestandsaufnahme-und-vorbereitung.md`](bestandsaufnahme-u
 
 ## ioBroker-Schnittstelle
 
-`createIssue` und `listIssues` verwenden die ioBroker-Messagebox mit JSON-Nutzlasten. Die JSON-Form ist erweiterbar. Antworten verwenden den Umschlag `{ "ok": true, "result": ... }` oder `{ "ok": false, "error": { "code": "...", "message": "..." } }`. `common.messagebox` ist aktiviert. Phase 3 implementiert `createIssue`; gültige `listIssues`-Befehle bleiben bis zur Freigabe von Phase 4 bei `NOT_IMPLEMENTED`.
+`createIssue` und `listIssues` verwenden die ioBroker-Messagebox mit JSON-Nutzlasten. Die JSON-Form ist erweiterbar. Antworten verwenden den Umschlag `{ "ok": true, "result": ... }` oder `{ "ok": false, "error": { "code": "...", "message": "..." } }`. `common.messagebox` ist aktiviert. Phase 3 implementiert `createIssue`, Phase 4 implementiert `listIssues`.
 
 ### `createIssue`
 
@@ -46,9 +46,9 @@ Request:
 }
 ```
 
-`maxResults` ist optional und muss, wenn angegeben, eine ganze Zahl von 1 bis 100 sein; ohne Angabe wird später die konfigurierte Standardseitengröße verwendet. Der Token ist beim ersten Aufruf nicht gesetzt und wird bei Folgeseiten unverändert weitergereicht. Die Abfrage wird ausschließlich für das konfigurierte Projekt aufgebaut (sinngemäß `project = <key> ORDER BY created DESC`). JQL und weitere Werte werden mit `URLSearchParams` kodiert. Diese Funktion gehört zu Phase 4 und ist noch nicht freigegeben.
+`maxResults` ist optional und muss, wenn angegeben, eine ganze Zahl von 1 bis 100 sein; ohne Angabe wird die konfigurierte Standardseitengröße verwendet. Der Token ist beim ersten Aufruf nicht gesetzt und wird bei Folgeseiten unverändert weitergereicht. Die Abfrage wird ausschließlich für das konfigurierte Projekt aufgebaut (`project = <key> ORDER BY created DESC`). JQL und weitere Werte werden mit `URLSearchParams` kodiert. Diese Funktion ist in Phase 4 implementiert.
 
-Nach Freigabe und Implementierung von Phase 4 soll der Erfolg innerhalb von `result` `issues`, `isLast` und - falls Jira eine weitere Seite meldet - den `nextPageToken` zurückgeben. Die `issues`-Liste soll mindestens `id`, `key`, `summary`, `issuetype`, `status`, `created` und `updated` enthalten. Die Cloud-Suche kann die bisherige Offset-Antwort mit `startAt`/`total` nicht voraussetzen; der Aufrufer verwendet den opaken Token zur nächsten Seite. Unbegrenztes Abrufen sämtlicher Treffer in einer einzelnen Antwort ist nicht vorgesehen. Fehler müssen konkrete strukturierte Fehler liefern, niemals Erfolg oder eine leere Liste als Ersatz für einen API-Fehler.
+Der Erfolg enthält innerhalb von `result` `issues`, `isLast` und - falls Jira eine weitere Seite meldet - den `nextPageToken`. Die `issues`-Liste enthält mindestens `id`, `key`, `summary`, `issuetype`, `status`, `created` und `updated`. Die Cloud-Suche setzt die bisherige Offset-Antwort mit `startAt`/`total` nicht voraus; der Aufrufer verwendet den opaken Token zur nächsten Seite. Unbegrenztes Abrufen sämtlicher Treffer in einer einzelnen Antwort ist nicht vorgesehen. Fehler liefern konkrete strukturierte Fehler und werden niemals als Erfolg oder leere Liste verschluckt.
 
 > Die Befehle `createIssue` und `listIssues` sowie JSON als Request-Format sind entschieden. JSON-Request- und Response-Felder sollen kompatibel erweiterbar bleiben.
 
@@ -87,13 +87,13 @@ Nach Freigabe und Implementierung von Phase 4 soll der Erfolg innerhalb von `res
 
 **Abnahme Phase 3:** Gültige Requests führen zu genau einem POST und liefern den validierten Jira-Issue-Key; ungültige Requests, API-Fehler und fehlerhafte Erfolgskörper erhalten strukturierte Fehler. Tests verwenden gemocktes `fetch`; kein Live-Smoke-Test wurde ausgeführt.
 
-### Phase 4: Projektliste (nicht freigegeben)
+### Phase 4: Projektliste (implementiert)
 
 1. `listIssues` auf den erweiterten `GET /rest/api/3/search/jql`-Endpunkt abbilden, mit fest auf das konfigurierte Projekt eingeschränktem JQL und Sortierung nach Erstellungsdatum absteigend. Den klassischen `/rest/api/3/search`-Endpunkt nicht verwenden, da Atlassian ihn als in Entfernung markiert.
 2. `maxResults` begrenzen; `nextPageToken` beim Folgeruf als opaken Token weitergeben. Erforderliche Felder explizit anfordern, statt alle Felder oder große Felder wie Kommentare standardmäßig mitzulesen.
 3. `issues`, `isLast` und `nextPageToken` strukturell validieren und die nötigen Felder in eine stabile, adapterseitige Antwortform überführen. Eine leere Trefferliste ist nur bei erfolgreicher Suche zulässig.
 
-**Abnahme:** Projektfilter, Query-Encoding und Token-Paging sind korrekt; Antwort enthält die tatsächlich von Cloud gelieferte Paging-Metadaten; HTTP-/Jira-Fehler werden nicht als leere Ergebnisse verschluckt.
+**Abnahme Phase 4:** `listIssues` verwendet den erweiterten Search-Endpunkt, kodiert JQL und Paging-Parameter, übernimmt die konfigurierte Standardseitengröße, reicht den opaken Token weiter und bildet die Cloud-Antwort auf die stabile Adapterform ab. Eine leere Liste ist nur bei erfolgreicher Suche zulässig. HTTP-/Jira-Fehler werden nicht als leere Ergebnisse verschluckt. Focused Tests decken URL-/JQL-Kodierung, Default-Seitengröße, Token-Paging, Erfolgsmapping, leere Endseite und Fehlerfälle ab. Ein Live-Smoke-Test gegen Jira steht noch aus.
 
 ### Phase 5: Abschluss-Tests, Dokumentation und Live-Smoke-Test (nicht freigegeben)
 
